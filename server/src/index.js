@@ -9,18 +9,27 @@ import { billingRouter } from './billing.js'
 
 const app = express()
 const port = process.env.PORT || 5000
-const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173'
-const allowedClientUrls = clientUrl.split(',').map((url) => url.trim()).filter(Boolean)
+const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173,https://bholenath-app.vercel.app'
+const allowedClientUrls = clientUrl.split(',').map((url) => url.trim().replace(/\/$/, '')).filter(Boolean)
 const jwtSecret = process.env.JWT_SECRET || 'development-only-change-this-secret'
 const adminPassword = process.env.ADMIN_PASSWORD || 'admin123'
+
+if (process.env.VERCEL_URL) {
+  allowedClientUrls.push(`https://${process.env.VERCEL_URL}`)
+}
+
+if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+  allowedClientUrls.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+}
 
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedClientUrls.includes(origin)) {
       callback(null, true)
-    } else {
-      callback(new Error(`Origin not allowed: ${origin}`))
+      return
     }
+
+    callback(null, false)
   },
   credentials: true,
 }))

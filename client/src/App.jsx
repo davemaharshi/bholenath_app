@@ -74,9 +74,9 @@ function App() {
         credentials: 'include',
         body: JSON.stringify({ username, password }),
       })
-      const data = await response.json()
+      const data = await response.json().catch(() => null)
 
-      if (!response.ok) throw new Error(data.message || 'Login failed')
+      if (!response.ok) throw new Error(data?.message || `Server error (${response.status})`)
       setUser(data.user)
       setPassword('')
       loadProducts() // Load products immediately after a successful admin session

@@ -119,24 +119,36 @@ function App() {
   async function submitStockUpdate(event) {
     event.preventDefault()
     const quantity = Number(stockQuantity)
-    if (!stockModal || !Number.isFinite(quantity) || quantity <= 0) return
-
-    const response = await fetch(`${API_URL}/api/inventory/products/${stockModal.id}/stock`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ type: stockModal.type, quantity }),
-    })
-
-    if (!response.ok) {
-      const data = await response.json()
-      window.alert(data.message || 'Unable to update stock')
+    if (!stockModal || !Number.isFinite(quantity) || quantity <= 0) {
+      setError('Enter a valid stock quantity')
       return
     }
 
-    setStockModal(null)
-    setStockQuantity('')
-    loadProducts()
+    setLoading(true)
+    try {
+      const response = await fetch(`${API_URL}/api/inventory/products/${stockModal.id}/stock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ type: stockModal.type, quantity }),
+      })
+
+      const data = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        setError(data?.message || 'Unable to update stock')
+        return
+      }
+
+      setStockModal(null)
+      setStockQuantity('')
+      setError('')
+      await loadProducts()
+    } catch (stockError) {
+      setError(stockError.message || 'Unable to update stock')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function saveProductEdit(event) {
@@ -348,6 +360,43 @@ function App() {
           </button>
         </div>
       </nav>
+
+      {stockModal && (
+        <div className="stock-modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setStockModal(null)
+        }}>
+          <form className="stock-modal" onSubmit={submitStockUpdate} role="dialog" aria-modal="true" aria-labelledby="stock-modal-title">
+            <div className="modal-header">
+              <div>
+                <p className="stock-modal-label">Add stock</p>
+                <h2 id="stock-modal-title">{stockModal.name}</h2>
+              </div>
+              <button type="button" className="stock-modal-close" aria-label="Close" onClick={() => setStockModal(null)}>×</button>
+            </div>
+
+            <div className="modal-body">
+              <label htmlFor="stock-quantity">Quantity</label>
+              <input
+                id="stock-quantity"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={stockQuantity}
+                onChange={(event) => setStockQuantity(event.target.value)}
+                placeholder="Enter quantity"
+                autoFocus
+                required
+              />
+              {error && <div className="error" role="alert">{error}</div>}
+            </div>
+
+            <div className="modal-footer">
+              <button type="button" className="secondary-action" onClick={() => setStockModal(null)}>Cancel</button>
+              <button type="submit" disabled={loading}>{loading ? 'Adding...' : 'Add Stock'}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <section className="dashboard-content">
         <p className="eyebrow">Admin dashboard</p>

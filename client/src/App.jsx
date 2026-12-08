@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import QRCode from 'qrcode'
 
-const API_URL = 'http://localhost:5000'
+const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '')).replace(/\/$/, '')
 
 function App() {
   const [user, setUser] = useState(null)

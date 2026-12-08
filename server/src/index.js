@@ -10,10 +10,44 @@ import { billingRouter } from './billing.js'
 const app = express()
 const port = process.env.PORT || 5000
 const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173'
+const allowedClientUrls = clientUrl.split(',').map((url) => url.trim()).filter(Boolean)
 const jwtSecret = process.env.JWT_SECRET || 'development-only-change-this-secret'
 const adminPassword = process.env.ADMIN_PASSWORD || 'admin123'
 
-app.use(cors({ origin: clientUrl, credentials: true }))
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedClientUrls.includes(origin)) {
+      callback(null, true)
+    } else {
+      callback(new Error(`Origin not allowed: ${origin}`))
+    }
+  },
+  credentials: true,
+}))
+
+let databaseReady
+
+async function ensureDatabase(_req, _res, next) {
+  if (mongoose.connection.readyState === 1 || !process.env.MONGODB_URI) {
+    next()
+    return
+  }
+
+  try {
+    if (!databaseReady) {
+      databaseReady = mongoose.connect(process.env.MONGODB_URI).then(async () => {
+        console.log('MongoDB connected')
+        await seedProducts()
+      })
+    }
+    await databaseReady
+  } catch (error) {
+    console.warn(`MongoDB unavailable: ${error.message}`)
+  }
+  next()
+}
+
+app.use(ensureDatabase)
 app.use(express.json())
 app.use(cookieParser())
 app.use('/api/inventory', inventoryRouter)
@@ -63,12 +97,16 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' })
 })
 
+app.get('/api/hello', (_req, res) => {
+  res.json({ message: 'Hello from the server!' })
+})
+
 async function start() {
   if (process.env.MONGODB_URI) {
     try {
       await mongoose.connect(process.env.MONGODB_URI)
       console.log('MongoDB connected')
-      await seedProducts() // Seed products after MongoDB connection
+      await seedProducts()
     } catch (error) {
       console.warn(`MongoDB unavailable: ${error.message}`)
     }
@@ -79,4 +117,8 @@ async function start() {
   })
 }
 
-start()
+if (!process.env.VERCEL) {
+  start()
+}
+
+export default app

@@ -23,6 +23,8 @@ function App() {
   const [bills, setBills] = useState([])
   const [upiQr, setUpiQr] = useState('')
   const [qrImage, setQrImage] = useState('')
+  const [installPrompt, setInstallPrompt] = useState(null)
+  const [isInstalled, setIsInstalled] = useState(false)
 
   useEffect(() => {
     fetch(`${API_URL}/api/auth/me`, { credentials: 'include' })
@@ -292,6 +294,42 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    const handleInstallPrompt = (event) => {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+
+    const handleAppInstalled = () => {
+      setInstallPrompt(null)
+      setIsInstalled(true)
+    }
+
+    const standaloneMode = window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true
+
+    setIsInstalled(standaloneMode)
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt)
+    window.addEventListener('appinstalled', handleAppInstalled)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt)
+      window.removeEventListener('appinstalled', handleAppInstalled)
+    }
+  }, [])
+
+  async function installApp() {
+    if (!installPrompt) return
+
+    await installPrompt.prompt()
+    const choice = await installPrompt.userChoice
+
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null)
+      setIsInstalled(true)
+    }
+  }
+
   if (checking) {
     return <main className="loading-screen"><div className="spinner" /></main>
   }
@@ -358,6 +396,17 @@ function App() {
           <button className="logout-button" onClick={handleLogout}>
             <span aria-hidden="true">↪</span> Logout
           </button>
+          {(installPrompt || isInstalled) && (
+            <button
+              type="button"
+              className="pwa-install-button"
+              onClick={installApp}
+              disabled={isInstalled}
+            >
+              <span aria-hidden="true">↓</span>
+              {isInstalled ? 'Installed' : 'Install App'}
+            </button>
+          )}
         </div>
       </nav>
 

@@ -358,7 +358,7 @@ nav {
 }
 
 .logout-button {
-  min-width: 112px;
+  min-width: 96px;
   height: 42px;
   display: inline-flex;
   align-items: center;
@@ -898,4 +898,31 @@ nav {
   border: 1px solid var(--shop-gold);
   background: #fffaf0;
   color: var(--shop-maroon);
+}
+
+/* PWA install action */
+.pwa-install-button {
+  height: 42px;
+  min-width: 112px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--shop-gold-light);
+  border-radius: 8px;
+  background: #fffaf0;
+  color: var(--shop-maroon);
+  font-weight: 800;
+}
+
+.pwa-install-button:hover:not(:disabled) {
+  background: var(--shop-gold);
+  color: var(--shop-maroon);
+}
+
+.pwa-install-button:disabled {
+  background: rgba(255, 250, 240, .14);
+  color: #fff;
+  opacity: .85;
 }
